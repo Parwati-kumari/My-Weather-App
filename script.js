@@ -6,46 +6,57 @@ const searchBtn = document.querySelector(".search button");
 const weatherIcon = document.querySelector(".weather-icon");
 
 async function checkWeather(city) {
-    const response = await fetch(apiUrl + city + `&appid=${apiKey}`);
+    try {
+        const response = await fetch(apiUrl + city + `&appid=${apiKey}`);
 
-    if (response.status === 404) {
-        document.querySelector(".error").style.display = "block";
-        document.querySelector(".weather").style.display = "none";
-    } else {
+        if (response.status === 404) {
+            document.querySelector(".error").style.display = "block";
+            document.querySelector(".weather").style.display = "none";
+            return;
+        }
+
         const data = await response.json();
+        console.log(data);
 
         document.querySelector(".city").innerHTML = data.name;
-        document.querySelector(".temp").innerHTML = Math.round(data.main.temp) + "°C";
+        document.querySelector(".temp").innerHTML = Math.round(data.main.temp) + "°c";
         document.querySelector(".humidity").innerHTML = data.main.humidity + "%";
         document.querySelector(".wind").innerHTML = data.wind.speed + " km/h";
 
-        let weatherCondition = data.weather[0].main;
-        let temperature = data.main.temp;
+        const temperature = data.main.temp;
+        const condition = data.weather[0].main;
 
-        // Weather image logic
-        if (weatherCondition === "Clouds") {
+        // Temperature priority for Antarctica & cold regions
+        if (temperature <= 0) {
+            weatherIcon.src = "assets/snow.png"; 
+        } else if (condition === "Snow") {
+            weatherIcon.src = "assets/snow.png";
+        } else if (condition === "Clouds") {
             weatherIcon.src = "assets/clouds.png";
-        } else if (weatherCondition === "Clear") {
+        } else if (condition === "Clear") {
             weatherIcon.src = "assets/clear.png";
-        } else if (weatherCondition === "Rain") {
+        } else if (condition === "Rain") {
             weatherIcon.src = "assets/rain.png";
-        } else if (weatherCondition === "Drizzle") {
+        } else if (condition === "Drizzle") {
             weatherIcon.src = "assets/drizzle.png";
-        } else if (weatherCondition === "Mist" || weatherCondition === "Fog" || weatherCondition === "Haze") {
+        } else if (["Mist", "Fog", "Haze"].includes(condition)) {
             weatherIcon.src = "assets/mist.png";
-        } else if (weatherCondition === "Snow" || temperature <= 0) {
-            weatherIcon.src = "assets/snow.png"; // For Antarctica / minus degree
-        }  else {
-            weatherIcon.src = "assets/default.png"; // Default fallback
+        } else {
+            weatherIcon.src = "assets/default.png";
         }
 
-        // Fallback if image not found
+        // Fallback if icon not found
         weatherIcon.onerror = () => {
             weatherIcon.src = "assets/default.png";
         };
 
         document.querySelector(".weather").style.display = "block";
         document.querySelector(".error").style.display = "none";
+
+    } catch (error) {
+        console.error("Error fetching weather data:", error);
+        document.querySelector(".error").style.display = "block";
+        document.querySelector(".weather").style.display = "none";
     }
 }
 
